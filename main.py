@@ -125,9 +125,13 @@ def validate_png(data):
     channels = 3 if color_type == 2 else 4
     expected_raw = (1 + width * channels) * height
     try:
-        raw = zlib.decompress(bytes(idat_payload))
+        decomp = zlib.decompressobj()
+        raw = decomp.decompress(bytes(idat_payload))
+        raw += decomp.flush()
     except zlib.error as exc:
         fail(f"IDAT payload does not decompress: {exc}")
+    if decomp.unused_data:
+        fail(f"trailing {len(decomp.unused_data)} bytes after zlib stream")
     if len(raw) != expected_raw:
         fail(f"decompressed IDAT is {len(raw)} bytes, "
              f"expected {expected_raw}")
